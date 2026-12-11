@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalDouble;
 
+import com.bootcamp.onlineschool.exception.InvalidGradeException;
+
 /**
  * GradeBook class for tracking student grades across courses.
  */
@@ -23,7 +25,7 @@ public class GradeBook {
         validateNonBlank(studentId, "Student ID");
         validateNonBlank(courseId, "Course ID");
         if (grade < 0.0 || grade > 100.0) {
-            throw new IllegalArgumentException("Grade must be between 0.0 and 100.0");
+            throw new InvalidGradeException("Grade must be between 0.0 and 100.0");
         }
 
         gradesByStudent

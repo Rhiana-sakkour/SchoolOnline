@@ -1,6 +1,8 @@
 package com.bootcamp.onlineschool;
 
 import com.bootcamp.onlineschool.model.Student;
+import com.bootcamp.onlineschool.exception.DuplicateEnrollmentException;
+import com.bootcamp.onlineschool.exception.StudentNotFoundException;
 import com.bootcamp.onlineschool.model.Course;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -17,13 +19,13 @@ public class StudentRegistry {
     private List<Student> students;
     private Map<String, Student> studentMap;
     private Map<String, List<Course>> enrollments;
-    
+
     public StudentRegistry() {
         this.students = new ArrayList<>();
         this.studentMap = new HashMap<>();
         this.enrollments = new HashMap<>();
     }
-    
+
     /**
      * Add a student to the registry
      */
@@ -38,7 +40,7 @@ public class StudentRegistry {
         studentMap.put(student.getStudentId(), student);
         enrollments.putIfAbsent(student.getStudentId(), new ArrayList<>());
     }
-    
+
     /**
      * Remove a student by ID
      */
@@ -51,6 +53,7 @@ public class StudentRegistry {
         }
         return false;
     }
+
     /**
      * Enroll a student in a course
      */
@@ -61,16 +64,19 @@ public class StudentRegistry {
         if (course == null) {
             throw new IllegalArgumentException("Course cannot be null");
         }
-        if (!studentMap.containsKey(studentId)) {
-            throw new IllegalArgumentException("Student not found with ID: " + studentId);
+        String trimmedId = studentId.trim();
+        if (!studentMap.containsKey(trimmedId)) {
+            throw new StudentNotFoundException("Student not found with ID: " + trimmedId);
         }
 
-        List<Course> studentCourses = enrollments.computeIfAbsent(studentId, k -> new ArrayList<>());
+        List<Course> studentCourses = enrollments.computeIfAbsent(trimmedId, k -> new ArrayList<>());
         boolean alreadyEnrolled = studentCourses.stream()
                 .anyMatch(c -> c.getCourseId().equals(course.getCourseId()));
-        if (!alreadyEnrolled) {
-            studentCourses.add(course);
+        if (alreadyEnrolled) {
+            throw new DuplicateEnrollmentException(
+                    "Student " + trimmedId + " is already enrolled in course " + course.getCourseId());
         }
+        studentCourses.add(course);
     }
 
     /**
@@ -107,14 +113,14 @@ public class StudentRegistry {
                         .anyMatch(c -> c.getCourseId().equals(courseId)))
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Find a student by ID
      */
     public Student findStudentById(String studentId) {
         return studentMap.get(studentId);
     }
-    
+
     /**
      * Find students by name (partial match)
      */
@@ -123,7 +129,7 @@ public class StudentRegistry {
                 .filter(s -> s.getName().toLowerCase().contains(name.toLowerCase()))
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Get all students sorted by name
      */
@@ -132,7 +138,7 @@ public class StudentRegistry {
                 .sorted(Comparator.comparing(Student::getName))
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Get all students sorted by GPA (descending)
      */
@@ -141,7 +147,7 @@ public class StudentRegistry {
                 .sorted(Comparator.comparingDouble(Student::getGpa).reversed())
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Get students with GPA above threshold
      */
@@ -150,7 +156,7 @@ public class StudentRegistry {
                 .filter(s -> s.getGpa() >= threshold)
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Display all students
      */
@@ -161,14 +167,14 @@ public class StudentRegistry {
         }
         students.forEach(System.out::println);
     }
-    
+
     /**
      * Get total number of students
      */
     public int getStudentCount() {
         return students.size();
     }
-    
+
     /**
      * Get average GPA
      */
@@ -181,7 +187,7 @@ public class StudentRegistry {
                 .average()
                 .orElse(0.0);
     }
-    
+
     /**
      * Clear all students
      */
