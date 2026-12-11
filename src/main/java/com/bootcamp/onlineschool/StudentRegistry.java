@@ -1,6 +1,7 @@
 package com.bootcamp.onlineschool;
 
 import com.bootcamp.onlineschool.model.Student;
+import com.bootcamp.onlineschool.model.Course;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -15,10 +16,12 @@ import java.util.stream.Collectors;
 public class StudentRegistry {
     private List<Student> students;
     private Map<String, Student> studentMap;
+    private Map<String, List<Course>> enrollments;
     
     public StudentRegistry() {
         this.students = new ArrayList<>();
         this.studentMap = new HashMap<>();
+        this.enrollments = new HashMap<>();
     }
     
     /**
@@ -33,6 +36,7 @@ public class StudentRegistry {
         }
         students.add(student);
         studentMap.put(student.getStudentId(), student);
+        enrollments.putIfAbsent(student.getStudentId(), new ArrayList<>());
     }
     
     /**
@@ -42,9 +46,66 @@ public class StudentRegistry {
         Student student = studentMap.remove(studentId);
         if (student != null) {
             students.remove(student);
+            enrollments.remove(studentId);
             return true;
         }
         return false;
+    }
+    /**
+     * Enroll a student in a course
+     */
+    public void enrollStudentInCourse(String studentId, Course course) {
+        if (studentId == null || studentId.isBlank()) {
+            throw new IllegalArgumentException("Student ID cannot be null or blank");
+        }
+        if (course == null) {
+            throw new IllegalArgumentException("Course cannot be null");
+        }
+        if (!studentMap.containsKey(studentId)) {
+            throw new IllegalArgumentException("Student not found with ID: " + studentId);
+        }
+
+        List<Course> studentCourses = enrollments.computeIfAbsent(studentId, k -> new ArrayList<>());
+        boolean alreadyEnrolled = studentCourses.stream()
+                .anyMatch(c -> c.getCourseId().equals(course.getCourseId()));
+        if (!alreadyEnrolled) {
+            studentCourses.add(course);
+        }
+    }
+
+    /**
+     * Unenroll a student from a course by course ID
+     */
+    public boolean unenrollStudentFromCourse(String studentId, String courseId) {
+        List<Course> studentCourses = enrollments.get(studentId);
+        if (studentCourses == null || courseId == null) {
+            return false;
+        }
+        return studentCourses.removeIf(c -> c.getCourseId().equals(courseId));
+    }
+
+    /**
+     * Get all courses a student is enrolled in
+     */
+    public List<Course> getEnrolledCourses(String studentId) {
+        List<Course> studentCourses = enrollments.get(studentId);
+        if (studentCourses == null) {
+            return Collections.emptyList();
+        }
+        return new ArrayList<>(studentCourses);
+    }
+
+    /**
+     * Get all students enrolled in a specific course
+     */
+    public List<Student> getStudentsInCourse(String courseId) {
+        if (courseId == null || courseId.isBlank()) {
+            return Collections.emptyList();
+        }
+        return students.stream()
+                .filter(s -> getEnrolledCourses(s.getStudentId()).stream()
+                        .anyMatch(c -> c.getCourseId().equals(courseId)))
+                .collect(Collectors.toList());
     }
     
     /**
@@ -127,5 +188,6 @@ public class StudentRegistry {
     public void clear() {
         students.clear();
         studentMap.clear();
+        enrollments.clear();
     }
 }
