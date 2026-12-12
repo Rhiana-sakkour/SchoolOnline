@@ -182,12 +182,45 @@ public class StudentRegistryTest {
 
     @Test
     void enrollStudentInCourse_duplicateEnrollment_throwsDuplicateEnrollmentException() {
-        Student student = new Student("STU001", "Rhiana","myemail@gmail.com", 3.5);
+        Student student = new Student("STU001", "Rhiana", "myemail@gmail.com", 3.5);
         Course course = new Course("CS101", "Java", 3);
         registry.addStudent(student);
         registry.enrollStudentInCourse("STU001", course);
 
         assertThrows(DuplicateEnrollmentException.class,
                 () -> registry.enrollStudentInCourse("STU001", course));
+    }
+
+    @Test
+    void searchStudents_multipleCriteria_filtersByAllProvidedConditions() {
+        Student s1 = new Student("STU001", "Alice Smith", "alice@school.edu", 3.8);
+        Student s2 = new Student("STU002", "Alice Brown", "alice.b@other.org", 3.9);
+        Student s3 = new Student("STU003", "Bob Lee", "bob@school.edu", 2.5);
+        registry.addStudent(s1);
+        registry.addStudent(s2);
+        registry.addStudent(s3);
+
+        List<Student> result = registry.searchStudents("alice", 3.5, 4.0, "@school.edu");
+
+        assertEquals(1, result.size());
+        assertEquals("STU001", result.get(0).getStudentId());
+    }
+
+    @Test
+    void searchStudents_blankOrNullCriteria_ignoresEmptyFilters() {
+        Student s1 = new Student("STU001", "Alice Smith", "alice@school.edu", 3.5);
+        Student s2 = new Student("STU002", "Bob Lee", "bob@school.edu", 2.8);
+        registry.addStudent(s1);
+        registry.addStudent(s2);
+
+        List<Student> result = registry.searchStudents("  ", null, null, "");
+
+        assertEquals(2, result.size());
+    }
+
+    @Test
+    void searchStudents_minGpaGreaterThanMaxGpa_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> registry.searchStudents(null, 3.5, 2.0, null));
     }
 }

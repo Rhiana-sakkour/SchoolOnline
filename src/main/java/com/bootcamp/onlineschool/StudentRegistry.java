@@ -196,4 +196,33 @@ public class StudentRegistry {
         studentMap.clear();
         enrollments.clear();
     }
+
+    public List<Student> searchStudents(String nameContains, Double minGpa, Double maxGpa, String emailDomain) {
+        if (minGpa != null && maxGpa != null && minGpa > maxGpa) {
+            throw new IllegalArgumentException("minGpa cannot be greater than maxGpa");
+        }
+
+        String normalizedName = (nameContains == null || nameContains.isBlank())
+                ? null
+                : nameContains.trim().toLowerCase();
+
+        String normalizedDomain = (emailDomain == null || emailDomain.isBlank())
+                ? null
+                : emailDomain.trim().toLowerCase();
+        if (normalizedDomain != null && !normalizedDomain.startsWith("@")) {
+            normalizedDomain = "@" + normalizedDomain;
+        }
+
+        final String finalDomain = normalizedDomain;
+
+        return students.stream()
+                .filter(Objects::nonNull)
+                .filter(s -> normalizedName == null
+                        || (s.getName() != null && s.getName().toLowerCase().contains(normalizedName)))
+                .filter(s -> minGpa == null || s.getGpa() >= minGpa)
+                .filter(s -> maxGpa == null || s.getGpa() <= maxGpa)
+                .filter(s -> finalDomain == null
+                        || (s.getEmail() != null && s.getEmail().toLowerCase().endsWith(finalDomain)))
+                .toList();
+    }
 }
